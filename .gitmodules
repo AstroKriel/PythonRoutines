@@ -26,3 +26,7 @@
 	path = submodules/ww-pencil-sims
 	url = git@github.com:AstroKriel/WWPencilSims.git
 	branch = main
+[submodule "submodules/aegir"]
+	path = submodules/aegir
+	url = git@github.com:AstroKriel/MHDRiemannSolver.git
+	branch = main
