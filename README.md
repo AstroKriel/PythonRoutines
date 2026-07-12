@@ -26,20 +26,22 @@ if commands are not immediately found in your shell.
 
 ## Project layout
 
-```
+```text
 sindri/
 ├── tools/
-│   ├── install.sh       # installs the sindri CLI tools via uv
-│   ├── update.sh        # reinstalls the sindri CLI tools
-│   ├── uninstall.sh     # removes the sindri CLI tools
-│   └── cli/             # source for both Python command line tools
+│   ├── install.sh  # installs the sindri CLI tools via uv
+│   ├── update.sh  # reinstalls the sindri CLI tools
+│   ├── uninstall.sh  # removes the sindri CLI tools
+│   └── cli/  # source for both Python command line tools
 ├── submodules/
-│   ├── jormi/           # utility library (logging, shell, numerics)
-│   ├── bifrost/         # data pipeline utilities
-│   ├── vegtamr/         # visualisation utilities
-│   ├── ww-quokka-sims/  # QUOKKA simulation interface
-│   ├── ww-flash-sims/   # FLASH simulation interface
-│   └── ww-arepo-sims/   # AREPO simulation interface
-├── pyproject.toml       # package definition and tooling config
+│   ├── aegir/  # exact 1D ideal-MHD Riemann solver (reference solutions)
+│   ├── bifrost/  # data pipeline utilities
+│   ├── jormi/  # utility library (logging, shell, numerics)
+│   ├── vegtamr/  # visualisation utilities
+│   ├── ww-arepo-sims/  # AREPO simulation interface
+│   ├── ww-flash-sims/  # FLASH simulation interface
+│   ├── ww-pencil-sims/  # Pencil Code simulation interface
+│   └── ww-quokka-sims/  # QUOKKA simulation interface
+├── pyproject.toml  # package definition and tooling config
 └── uv.lock
 ```
