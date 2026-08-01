@@ -100,9 +100,20 @@ class _RemoveSingleArgTrailingComma(libcst.CSTTransformer):
         single_arg = updated_node.args[0]
         if isinstance(single_arg.comma, libcst.MaybeSentinel):
             return updated_node
+        if _comma_carries_comment(single_arg.comma):
+            return updated_node
         return updated_node.with_changes(
             args=(single_arg.with_changes(comma=libcst.MaybeSentinel.DEFAULT), ),
         )
+
+
+def _comma_carries_comment(
+    comma: libcst.Comma,
+) -> bool:
+    whitespace_after = comma.whitespace_after
+    if not isinstance(whitespace_after, libcst.ParenthesizedWhitespace):
+        return False
+    return whitespace_after.first_line.comment is not None
 
 
 class _AddTrailingCommas(libcst.CSTTransformer):
