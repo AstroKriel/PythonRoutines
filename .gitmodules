@@ -8,7 +8,7 @@
 	branch = main
 [submodule "submodules/vegtamr"]
 	path = submodules/vegtamr
-	url = git@github.com:AstroKriel/LineIntegralConvolution.git
+	url = git@github.com:AstroKriel/LineIntegralConvolutions.git
 	branch = main
 [submodule "submodules/ww-flash-sims"]
 	path = submodules/ww-flash-sims
