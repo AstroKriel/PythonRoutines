@@ -36,6 +36,7 @@ sindri/
 ├── submodules/
 │   ├── aegir/  # exact 1D ideal-MHD Riemann solver (reference solutions)
 │   ├── bifrost/  # data pipeline utilities
+│   ├── heimdall/  # terminal output and command running for command line tools
 │   ├── jormi/  # utility library (logging, shell, numerics)
 │   ├── vegtamr/  # visualisation utilities
 │   ├── ww-arepo-sims/  # AREPO simulation interface
