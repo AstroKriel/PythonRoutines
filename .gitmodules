@@ -30,7 +30,7 @@
 	path = submodules/aegir
 	url = git@github.com:AstroKriel/MHDRiemannSolver.git
 	branch = main
-[submodule "submodules/heimdall"]
-	path = submodules/heimdall
+[submodule "submodules/huginn"]
+	path = submodules/huginn
 	url = git@github.com:AstroKriel/TerminalInterface.git
 	branch = main
