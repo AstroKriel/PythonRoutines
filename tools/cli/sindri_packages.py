@@ -228,9 +228,13 @@ def get_package_status(
 
 def update_installed_status(
     *,
+    target_dir: Path,
     sindri_packages: dict[AliasName, PackageStatus],
 ) -> None:
-    command_outcome = run_command("uv pip list --format=json", capture_output=True)
+    command_outcome = run_command(
+        f'uv pip list --format=json --python "{target_dir / ".venv"}"',
+        capture_output=True,
+    )
     packages_installed: set[str] = set()
     if command_outcome.succeeded and command_outcome.output:
         try:
@@ -315,7 +319,7 @@ def install_self(
     target_dir: Path,
 ) -> bool:
     package_name = read_package_name(target_dir)
-    command = "uv pip install -e ."
+    command = f'uv pip install --python "{target_dir / ".venv"}" -e .'
     notes = {
         "package-name": package_name,
         "package-path": str(target_dir),
@@ -345,7 +349,7 @@ def uninstall_self(
     target_dir: Path,
 ) -> bool:
     package_name = read_package_name(target_dir)
-    command = f"uv pip uninstall {package_name}"
+    command = f'uv pip uninstall --python "{target_dir / ".venv"}" {package_name}'
     command_outcome = run_command(
         command,
         message=f"Uninstalling `{package_name}` package",
@@ -382,7 +386,7 @@ def install_package(
         "package-path": str(package_status.package_path),
         "target-package": str(target_dir),
     }
-    command = f'uv pip install -e "{package_status.package_path}"'
+    command = f'uv pip install --python "{target_dir / ".venv"}" -e "{package_status.package_path}"'
     if not (package_status.is_valid and package_status.package_name):
         notes["reason"] = str(package_status.reason)
         message = f"Failed. Broken package: {package_status.reason}."
@@ -433,7 +437,7 @@ def uninstall_package(
         message = "Failed. Broken package (cannot resolve package name)."
         succeeded = False
     else:
-        command = f"uv pip uninstall {package_status.package_name}"
+        command = f'uv pip uninstall --python "{target_dir / ".venv"}" {package_status.package_name}'
         command_outcome = run_command(
             command,
             working_directory=target_dir,
@@ -610,7 +614,11 @@ class LinkPackages:
             package_alias: get_package_status(package_alias)
             for package_alias in SINDRI_PACKAGES
         }
-        update_installed_status(sindri_packages=self.sindri_packages)
+        assert self.target_dir is not None
+        update_installed_status(
+            target_dir=self.target_dir,
+            sindri_packages=self.sindri_packages,
+        )
         self._collect_actions_from_args()
         self._render_and_confirm_plan()
 
@@ -640,7 +648,10 @@ class LinkPackages:
             self.outcome_summary.install_self = install_self(
                 target_dir=self.target_dir,
             )
-        update_installed_status(sindri_packages=self.sindri_packages)
+        update_installed_status(
+            target_dir=self.target_dir,
+            sindri_packages=self.sindri_packages,
+        )
         if self.show_sindri_status:
             print_sindri_status(sindri_packages=self.sindri_packages)
 
