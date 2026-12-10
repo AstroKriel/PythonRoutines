@@ -16,8 +16,11 @@ import typing
 from pathlib import Path
 
 ## personal
-from huginn import cmd_args, manage_log
-from jormi.ww_io import manage_shell
+from huginn import (
+    cmd_args,
+    manage_log,
+    manage_shell,
+)
 
 ##
 ## === GLOBAL PARAMS
@@ -25,6 +28,7 @@ from jormi.ww_io import manage_shell
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 SINDRI_DIR = SCRIPT_DIR.parent.parent
+UV_TIMEOUT_SECONDS = 90
 
 SINDRI_PACKAGES: dict[str, Path] = {
     "jormi": SINDRI_DIR / "submodules/jormi",
@@ -63,12 +67,6 @@ class OutcomeSummary:
     uninstall_self: bool | None = None
     packages_installed: list[tuple[AliasName, bool]] = dataclasses.field(default_factory=list)
     packages_uninstalled: list[tuple[AliasName, bool]] = dataclasses.field(default_factory=list)
-
-
-@dataclasses.dataclass(frozen=True)
-class CommandOutcome:
-    succeeded: bool
-    output: str | None
 
 
 ##
@@ -129,39 +127,17 @@ def format_path(
 ##
 
 
-def run_command(
-    command: str,
+def run_uv_pip(
     *,
-    working_directory: Path | None = None,
-    timeout_seconds: int = 90,
-    capture_output: bool = False,
-    use_shell: bool = False,
-    message: str | None = None,
-) -> CommandOutcome:
-    try:
-        if message:
-            manage_log.log_task(message)
-        result = manage_shell.execute_shell_command(
-            command,
-            working_directory=working_directory,
-            timeout_seconds=timeout_seconds,
-            use_shell=use_shell,
-            capture_output=capture_output,
-            raise_on_error=False,
-        )
-        return CommandOutcome(
-            succeeded=result.succeeded,
-            output=result.stdout,
-        )
-    except Exception as exception:
-        manage_log.log_outcome(
-            f"Command failed: {command}\n{exception}",
-            status=manage_log.OutcomeStatus.FAILURE,
-        )
-        return CommandOutcome(
-            succeeded=False,
-            output=None,
-        )
+    uv_pip_args: list[manage_shell.CmdPart],
+    target_dir: Path,
+) -> bool:
+    return manage_shell.run_cmd_and_show_output(
+        cmd_parts=["uv", "pip", *uv_pip_args, ("--python", str(target_dir / ".venv"))],
+        working_directory=target_dir,
+        raise_error=False,
+        timeout_seconds=UV_TIMEOUT_SECONDS,
+    )
 
 
 ##
@@ -231,14 +207,15 @@ def update_installed_status(
     target_dir: Path,
     sindri_packages: dict[AliasName, PackageStatus],
 ) -> None:
-    command_outcome = run_command(
-        f'uv pip list --format=json --python "{target_dir / ".venv"}"',
-        capture_output=True,
+    packages_json = manage_shell.query_cmd_and_capture_output(
+        cmd_parts=["uv", "pip", "list", "--format=json", ("--python", str(target_dir / ".venv"))],
+        raise_error=False,
+        timeout_seconds=UV_TIMEOUT_SECONDS,
     )
     packages_installed: set[str] = set()
-    if command_outcome.succeeded and command_outcome.output:
+    if packages_json:
         try:
-            entries = json.loads(command_outcome.output)
+            entries = json.loads(packages_json)
             packages_installed = {
                 str(
                     entry.get(
@@ -319,27 +296,22 @@ def install_self(
     target_dir: Path,
 ) -> bool:
     package_name = read_package_name(target_dir)
-    command = f'uv pip install --python "{target_dir / ".venv"}" -e .'
-    notes = {
-        "package-name": package_name,
-        "package-path": str(target_dir),
-    }
-    command_outcome = run_command(
-        command,
-        message=f"Installing `{package_name}` package",
-        working_directory=target_dir,
-        capture_output=False,
+    manage_log.log_task(f"Installing `{package_name}` package")
+    succeeded = run_uv_pip(
+        uv_pip_args=["install", ("-e", ".")],
+        target_dir=target_dir,
     )
-    message = f"Command: {command}"
-    succeeded = command_outcome.succeeded
     if succeeded:
         outcome_status = manage_log.OutcomeStatus.SUCCESS
     else:
         outcome_status = manage_log.OutcomeStatus.FAILURE
     manage_log.log_outcome(
-        f"Install `{package_name}`: {message}",
+        f"Install `{package_name}`",
         status=outcome_status,
-        items=notes,
+        items={
+            "package-name": package_name,
+            "package-path": str(target_dir),
+        },
     )
     return succeeded
 
@@ -349,21 +321,17 @@ def uninstall_self(
     target_dir: Path,
 ) -> bool:
     package_name = read_package_name(target_dir)
-    command = f'uv pip uninstall --python "{target_dir / ".venv"}" {package_name}'
-    command_outcome = run_command(
-        command,
-        message=f"Uninstalling `{package_name}` package",
-        working_directory=target_dir,
-        capture_output=False,
+    manage_log.log_task(f"Uninstalling `{package_name}` package")
+    succeeded = run_uv_pip(
+        uv_pip_args=["uninstall", package_name],
+        target_dir=target_dir,
     )
-    message = f"Command: {command}"
-    succeeded = command_outcome.succeeded
     if succeeded:
         outcome_status = manage_log.OutcomeStatus.SUCCESS
     else:
         outcome_status = manage_log.OutcomeStatus.FAILURE
     manage_log.log_outcome(
-        f"Uninstall `{package_name}`: {message}",
+        f"Uninstall `{package_name}`",
         status=outcome_status,
         items={
             "package-name": package_name,
@@ -386,32 +354,29 @@ def install_package(
         "package-path": str(package_status.package_path),
         "target-package": str(target_dir),
     }
-    command = f'uv pip install --python "{target_dir / ".venv"}" -e "{package_status.package_path}"'
+    outcome_text = f"Install `{format_package_label(package_status)}`"
     if not (package_status.is_valid and package_status.package_name):
         notes["reason"] = str(package_status.reason)
-        message = f"Failed. Broken package: {package_status.reason}."
+        outcome_text += f": broken package: {package_status.reason}."
         succeeded = False
     elif not package_status.package_path.exists():
-        message = "Failed. Package path does not exist."
+        outcome_text += ": package path does not exist."
         succeeded = False
     elif package_status.package_path.resolve() == target_dir.resolve():
-        message = "Failed. Refused to install package into itself; pass the `--self-install` flag instead."
+        outcome_text += ": refused to install package into itself; pass the `--self-install` flag instead."
         succeeded = False
     else:
-        command_outcome = run_command(
-            command,
-            working_directory=target_dir,
-            capture_output=False,
-            message=f"Installing `{package_status.package_name}` package",
+        manage_log.log_task(f"Installing `{package_status.package_name}` package")
+        succeeded = run_uv_pip(
+            uv_pip_args=["install", ("-e", str(package_status.package_path))],
+            target_dir=target_dir,
         )
-        message = f"Command: {command}"
-        succeeded = command_outcome.succeeded
     if succeeded:
         outcome_status = manage_log.OutcomeStatus.SUCCESS
     else:
         outcome_status = manage_log.OutcomeStatus.FAILURE
     manage_log.log_outcome(
-        f"Install `{format_package_label(package_status)}`: {message}",
+        outcome_text,
         status=outcome_status,
         items=notes,
     )
@@ -431,27 +396,23 @@ def uninstall_package(
         "package-path": str(package_status.package_path),
         "target-package": str(target_dir),
     }
-    succeeded: bool
+    outcome_text = f"Uninstall `{format_package_label(package_status)}`"
     if not (package_status.is_valid and package_status.package_name):
         notes["reason"] = str(package_status.reason)
-        message = "Failed. Broken package (cannot resolve package name)."
+        outcome_text += ": broken package; cannot resolve its name."
         succeeded = False
     else:
-        command = f'uv pip uninstall --python "{target_dir / ".venv"}" {package_status.package_name}'
-        command_outcome = run_command(
-            command,
-            working_directory=target_dir,
-            capture_output=False,
-            message=f"Uninstalling `{package_status.package_name}` package",
+        manage_log.log_task(f"Uninstalling `{package_status.package_name}` package")
+        succeeded = run_uv_pip(
+            uv_pip_args=["uninstall", package_status.package_name],
+            target_dir=target_dir,
         )
-        message = f"Command: {command}"
-        succeeded = command_outcome.succeeded
     if succeeded:
         outcome_status = manage_log.OutcomeStatus.SUCCESS
     else:
         outcome_status = manage_log.OutcomeStatus.FAILURE
     manage_log.log_outcome(
-        f"Uninstall `{format_package_label(package_status)}`: {message}",
+        outcome_text,
         status=outcome_status,
         items=notes,
     )

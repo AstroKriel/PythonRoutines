@@ -17,9 +17,8 @@ from pathlib import Path
 import libcst
 
 ## personal
-from huginn import manage_log
+from huginn import manage_log, manage_shell
 from jormi import ww_lists
-from jormi.ww_io import manage_shell
 
 ##
 ## === GLOBAL PARAMS
@@ -333,8 +332,14 @@ def apply_trailing_commas_to_multiline(
         return
     manage_log.log_task(f"Adding trailing commas where safe ({len(py_paths)} files)")
     for file_path in py_paths:
-        _ = manage_shell.execute_shell_command(
-            f'uvx --from add-trailing-comma add-trailing-comma --exit-zero-even-if-changed "{file_path}"',
+        _ = manage_shell.run_cmd_and_show_output(
+            cmd_parts=[
+                "uvx",
+                ("--from", "add-trailing-comma"),
+                "add-trailing-comma",
+                "--exit-zero-even-if-changed",
+                str(file_path),
+            ],
             timeout_seconds=120,
         )
     manage_log.log_outcome(
@@ -355,8 +360,16 @@ def apply_yapf_style(
         )
     manage_log.log_task(f"Running YAPF-styling on {len(py_paths)} file(s)")
     for file_path in py_paths:
-        _ = manage_shell.execute_shell_command(
-            f'uvx --from yapf yapf -i --verbose --style "{STYLE_FILE_PATH}" "{file_path}"',
+        _ = manage_shell.run_cmd_and_show_output(
+            cmd_parts=[
+                "uvx",
+                ("--from", "yapf"),
+                "yapf",
+                "-i",
+                "--verbose",
+                ("--style", str(STYLE_FILE_PATH)),
+                str(file_path),
+            ],
             timeout_seconds=300,
         )
     manage_log.log_outcome(

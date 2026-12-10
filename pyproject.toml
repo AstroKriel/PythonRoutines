@@ -11,7 +11,7 @@ dependencies = [
 ]
 
 [tool.uv.sources]
-huginn = { git = "https://github.com/AstroKriel/TerminalInterface.git", rev = "99799c1402f301cd3f731c87c7d193fd6d369357" }
+huginn = { git = "https://github.com/AstroKriel/TerminalInterface.git", rev = "7b313530beb69c76e38050e148f0dd0f6a198a7b" }
 jormi = { path = "submodules/jormi", editable = true }
 
 [project.scripts]
