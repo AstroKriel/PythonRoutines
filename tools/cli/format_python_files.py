@@ -397,7 +397,7 @@ def format_project(
     else:
         resolved_targets = [Path(target).resolve() for target in paths]
     manage_log.log_note(
-        text="Scanning target roots: " + ww_lists.as_string(elems=resolved_targets),
+        text="Scanning target roots: " + ww_lists.format_list_as_string(elems=resolved_targets),
     )
     py_paths = collect_py_files(resolved_targets)
     manage_log.log_note(
@@ -405,7 +405,7 @@ def format_project(
     )
     if not py_paths:
         manage_log.log_note(
-            text="No Python files were found under: " + ww_lists.as_string(elems=resolved_targets),
+            text="No Python files were found under: " + ww_lists.format_list_as_string(elems=resolved_targets),
         )
         manage_log.log_outcome(
             text="Nothing to do",
