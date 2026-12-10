@@ -248,7 +248,7 @@ wheels = [
 [[package]]
 name = "huginn"
 version = "0.1.0"
-source = { git = "https://github.com/AstroKriel/TerminalInterface.git?rev=7b313530beb69c76e38050e148f0dd0f6a198a7b#7b313530beb69c76e38050e148f0dd0f6a198a7b" }
+source = { git = "https://github.com/AstroKriel/TerminalInterface.git?rev=a945ffb858b47415d7328f60ecab85616bd423a8#a945ffb858b47415d7328f60ecab85616bd423a8" }
 dependencies = [
     { name = "rich" },
 ]
@@ -274,7 +274,7 @@ dependencies = [
 requires-dist = [
     { name = "cmasher", specifier = ">=1.9.2" },
     { name = "h5py", specifier = ">=3.13.0" },
-    { name = "huginn", git = "https://github.com/AstroKriel/TerminalInterface.git?rev=7b313530beb69c76e38050e148f0dd0f6a198a7b" },
+    { name = "huginn", git = "https://github.com/AstroKriel/TerminalInterface.git?rev=a945ffb858b47415d7328f60ecab85616bd423a8" },
     { name = "matplotlib", specifier = ">=3.10.6" },
     { name = "memory-profiler", specifier = ">=0.61.0" },
     { name = "numpy", specifier = ">=2.2.4" },
@@ -991,7 +991,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "huginn", git = "https://github.com/AstroKriel/TerminalInterface.git?rev=7b313530beb69c76e38050e148f0dd0f6a198a7b" },
+    { name = "huginn", git = "https://github.com/AstroKriel/TerminalInterface.git?rev=a945ffb858b47415d7328f60ecab85616bd423a8" },
     { name = "jormi", editable = "submodules/jormi" },
     { name = "libcst" },
 ]
