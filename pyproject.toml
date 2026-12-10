@@ -5,11 +5,13 @@ description = "CLI helpers for Sindri"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+  "huginn",
   "jormi",
   "libcst",
 ]
 
 [tool.uv.sources]
+huginn = { git = "https://github.com/AstroKriel/TerminalInterface.git", rev = "99799c1402f301cd3f731c87c7d193fd6d369357" }
 jormi = { path = "submodules/jormi", editable = true }
 
 [project.scripts]

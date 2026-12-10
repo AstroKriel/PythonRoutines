@@ -17,8 +17,9 @@ from pathlib import Path
 import libcst
 
 ## personal
+from huginn import manage_log
 from jormi import ww_lists
-from jormi.ww_io import manage_log, manage_shell
+from jormi.ww_io import manage_shell
 
 ##
 ## === GLOBAL PARAMS
@@ -233,21 +234,18 @@ class _ExpandNestedSingleArgCalls(libcst.CSTTransformer):
 
 def ensure_styling_rules_exist() -> None:
     if not STYLE_FILE_PATH.exists():
-        manage_log.log_error(
-            text=f"Style file `{STYLE_FILE_NAME}` not found next to this script.",
-            notes={"expected_path": str(STYLE_FILE_PATH)},
+        manage_log.exit_with_error(
+            f"Style file `{STYLE_FILE_NAME}` not found next to this script; expected it at {STYLE_FILE_PATH}.",
         )
-        sys.exit(1)
 
 
 def ensure_uv_is_available() -> None:
     ## checking for uv is fine, since uvx is a subcommand of it
     if shutil.which("uv") is None:
-        manage_log.log_error(text="`uv` not found in PATH. Install uv first.")
-        sys.exit(1)
+        manage_log.exit_with_error("`uv` not found in PATH. Install uv first.")
     manage_log.log_outcome(
-        text="Found `uv`",
-        outcome=manage_log.ActionOutcome.SUCCESS,
+        "Found `uv`",
+        status=manage_log.OutcomeStatus.SUCCESS,
     )
 
 
@@ -255,11 +253,9 @@ def apply_single_arg_trailing_comma_removal(
     py_paths: list[Path],
 ) -> None:
     if not py_paths:
-        manage_log.log_note(text="No Python files to strip single-arg trailing commas from")
+        manage_log.log_note("No Python files to strip single-arg trailing commas from")
         return
-    manage_log.log_task(
-        text=f"Removing trailing commas from single-arg calls ({len(py_paths)} files)",
-    )
+    manage_log.log_task(f"Removing trailing commas from single-arg calls ({len(py_paths)} files)")
     transformer = _RemoveSingleArgTrailingComma()
     for file_path in py_paths:
         source = file_path.read_text(encoding="utf-8")
@@ -267,8 +263,8 @@ def apply_single_arg_trailing_comma_removal(
         if new_source != source:
             _ = file_path.write_text(new_source, encoding="utf-8")
     manage_log.log_outcome(
-        text="Completed single-arg trailing-comma removal",
-        outcome=manage_log.ActionOutcome.SUCCESS,
+        "Completed single-arg trailing-comma removal",
+        status=manage_log.OutcomeStatus.SUCCESS,
     )
 
 
@@ -276,11 +272,9 @@ def apply_fn_signature_expansion(
     py_paths: list[Path],
 ) -> None:
     if not py_paths:
-        manage_log.log_note(text="No Python files to expand function signatures")
+        manage_log.log_note("No Python files to expand function signatures")
         return
-    manage_log.log_task(
-        text=f"Expanding function signatures to multi-line ({len(py_paths)} files)",
-    )
+    manage_log.log_task(f"Expanding function signatures to multi-line ({len(py_paths)} files)")
     transformer = _AddTrailingCommas()
     for file_path in py_paths:
         source = file_path.read_text(encoding="utf-8")
@@ -288,8 +282,8 @@ def apply_fn_signature_expansion(
         if new_source != source:
             _ = file_path.write_text(new_source, encoding="utf-8")
     manage_log.log_outcome(
-        text="Completed function signature expansion",
-        outcome=manage_log.ActionOutcome.SUCCESS,
+        "Completed function signature expansion",
+        status=manage_log.OutcomeStatus.SUCCESS,
     )
 
 
@@ -297,11 +291,9 @@ def apply_keyword_arg_call_expansion(
     py_paths: list[Path],
 ) -> None:
     if not py_paths:
-        manage_log.log_note(text="No Python files to expand keyword-arg calls")
+        manage_log.log_note("No Python files to expand keyword-arg calls")
         return
-    manage_log.log_task(
-        text=f"Expanding multi-keyword-arg calls to multi-line ({len(py_paths)} files)",
-    )
+    manage_log.log_task(f"Expanding multi-keyword-arg calls to multi-line ({len(py_paths)} files)")
     transformer = _ExpandKeywordArgCalls()
     for file_path in py_paths:
         source = file_path.read_text(encoding="utf-8")
@@ -309,8 +301,8 @@ def apply_keyword_arg_call_expansion(
         if new_source != source:
             _ = file_path.write_text(new_source, encoding="utf-8")
     manage_log.log_outcome(
-        text="Completed keyword-arg call expansion",
-        outcome=manage_log.ActionOutcome.SUCCESS,
+        "Completed keyword-arg call expansion",
+        status=manage_log.OutcomeStatus.SUCCESS,
     )
 
 
@@ -318,11 +310,9 @@ def apply_nested_call_expansion(
     py_paths: list[Path],
 ) -> None:
     if not py_paths:
-        manage_log.log_note(text="No Python files to expand nested calls")
+        manage_log.log_note("No Python files to expand nested calls")
         return
-    manage_log.log_task(
-        text=f"Expanding single-arg nested calls to multi-line ({len(py_paths)} files)",
-    )
+    manage_log.log_task(f"Expanding single-arg nested calls to multi-line ({len(py_paths)} files)")
     transformer = _ExpandNestedSingleArgCalls()
     for file_path in py_paths:
         source = file_path.read_text(encoding="utf-8")
@@ -330,8 +320,8 @@ def apply_nested_call_expansion(
         if new_source != source:
             _ = file_path.write_text(new_source, encoding="utf-8")
     manage_log.log_outcome(
-        text="Completed nested-call expansion",
-        outcome=manage_log.ActionOutcome.SUCCESS,
+        "Completed nested-call expansion",
+        status=manage_log.OutcomeStatus.SUCCESS,
     )
 
 
@@ -339,17 +329,17 @@ def apply_trailing_commas_to_multiline(
     py_paths: list[Path],
 ) -> None:
     if not py_paths:
-        manage_log.log_note(text="No Python files to update for trailing commas")
+        manage_log.log_note("No Python files to update for trailing commas")
         return
-    manage_log.log_task(text=f"Adding trailing commas where safe ({len(py_paths)} files)")
+    manage_log.log_task(f"Adding trailing commas where safe ({len(py_paths)} files)")
     for file_path in py_paths:
         _ = manage_shell.execute_shell_command(
             f'uvx --from add-trailing-comma add-trailing-comma --exit-zero-even-if-changed "{file_path}"',
             timeout_seconds=120,
         )
     manage_log.log_outcome(
-        text="Completed trailing-commas pass",
-        outcome=manage_log.ActionOutcome.SUCCESS,
+        "Completed trailing-commas pass",
+        status=manage_log.OutcomeStatus.SUCCESS,
     )
 
 
@@ -357,23 +347,21 @@ def apply_yapf_style(
     py_paths: list[Path],
 ) -> None:
     if not py_paths:
-        manage_log.log_note(text="No files for YAPF")
+        manage_log.log_note("No files for YAPF")
         return
     if not STYLE_FILE_PATH.exists():
-        manage_log.log_error(
-            text=f"Style file `{STYLE_FILE_NAME}` was not found next to this script.",
-            notes={"expected_path": str(STYLE_FILE_PATH)},
+        manage_log.exit_with_error(
+            f"Style file `{STYLE_FILE_NAME}` was not found next to this script; expected it at {STYLE_FILE_PATH}.",
         )
-        sys.exit(1)
-    manage_log.log_task(text=f"Running YAPF-styling on {len(py_paths)} file(s)")
+    manage_log.log_task(f"Running YAPF-styling on {len(py_paths)} file(s)")
     for file_path in py_paths:
         _ = manage_shell.execute_shell_command(
             f'uvx --from yapf yapf -i --verbose --style "{STYLE_FILE_PATH}" "{file_path}"',
             timeout_seconds=300,
         )
     manage_log.log_outcome(
-        text="Completed YAPF formatting",
-        outcome=manage_log.ActionOutcome.SUCCESS,
+        "Completed YAPF formatting",
+        status=manage_log.OutcomeStatus.SUCCESS,
     )
 
 
@@ -385,31 +373,24 @@ def apply_yapf_style(
 def format_project(
     paths: list[str] | None = None,
 ) -> int:
-    manage_log.log_task(
-        text="Formatting Python files...",
-        show_time=True,
-    )
+    manage_log.log_task("Formatting Python files...")
     ensure_styling_rules_exist()
     ensure_uv_is_available()
-    manage_log.log_note(text=f"Using style rules from: {STYLE_FILE_PATH}")
+    manage_log.log_note(f"Using style rules from: {STYLE_FILE_PATH}")
     if not paths:
         resolved_targets = [Path.cwd()]
     else:
         resolved_targets = [Path(target).resolve() for target in paths]
-    manage_log.log_note(
-        text="Scanning target roots: " + ww_lists.format_list_as_string(elems=resolved_targets),
-    )
+    manage_log.log_note("Scanning target roots: " + ww_lists.format_list_as_string(elems=resolved_targets))
     py_paths = collect_py_files(resolved_targets)
-    manage_log.log_note(
-        text=f"Found {len(py_paths)} Python files across {len(resolved_targets)} target(s)",
-    )
+    manage_log.log_note(f"Found {len(py_paths)} Python files across {len(resolved_targets)} target(s)")
     if not py_paths:
         manage_log.log_note(
-            text="No Python files were found under: " + ww_lists.format_list_as_string(elems=resolved_targets),
+            "No Python files were found under: " + ww_lists.format_list_as_string(elems=resolved_targets),
         )
         manage_log.log_outcome(
-            text="Nothing to do",
-            outcome=manage_log.ActionOutcome.SKIPPED,
+            "Nothing to do",
+            status=manage_log.OutcomeStatus.SKIPPED,
         )
         return 0
     ## must precede `add-trailing-comma`: it does not remove single-arg trailing commas.
@@ -423,8 +404,8 @@ def format_project(
     ## expands every trailing-comma construct to multi-line; must run last.
     apply_yapf_style(py_paths)
     manage_log.log_outcome(
-        text="Formatting finished",
-        outcome=manage_log.ActionOutcome.SUCCESS,
+        "Formatting finished",
+        status=manage_log.OutcomeStatus.SUCCESS,
     )
     return 0
 

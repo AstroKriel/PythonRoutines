@@ -15,8 +15,9 @@ import typing
 
 from pathlib import Path
 
-## third-party
-from jormi.ww_io import manage_log, manage_shell
+## personal
+from huginn import cmd_args, manage_log
+from jormi.ww_io import manage_shell
 
 ##
 ## === GLOBAL PARAMS
@@ -78,9 +79,8 @@ class CommandOutcome:
 def format_package_label(
     package_status: PackageStatus,
 ) -> str:
-    arrow = manage_log.Symbols.RIGHT_ARROW.value
     if package_status.package_name and (package_status.package_name != package_status.package_alias):
-        alias_mapping = f"{package_status.package_alias} {arrow} {package_status.package_name}"
+        alias_mapping = f"{package_status.package_alias} -> {package_status.package_name}"
     else:
         alias_mapping = package_status.package_alias
     if package_status.is_valid:
@@ -105,7 +105,7 @@ def format_optional_outcome(
     command_outcome: bool | None,
 ) -> str:
     if command_outcome is None:
-        return manage_log.Symbols.EM_DASH.value
+        return "none"
     return "succeeded" if command_outcome else "failed"
 
 
@@ -115,14 +115,13 @@ def format_list(
     cleaned_items = [item for item in items if item]
     if cleaned_items:
         return ", ".join(cleaned_items)
-    return manage_log.Symbols.EM_DASH.value
+    return "none"
 
 
 def format_path(
     path: Path,
 ) -> str:
-    hooked_arrow = manage_log.Symbols.HOOKED_ARROW.value
-    return f"\n\t{hooked_arrow} {path}"
+    return f"\n\t{path}"
 
 
 ##
@@ -141,10 +140,7 @@ def run_command(
 ) -> CommandOutcome:
     try:
         if message:
-            manage_log.log_task(
-                text=message,
-                show_time=True,
-            )
+            manage_log.log_task(message)
         result = manage_shell.execute_shell_command(
             command,
             working_directory=working_directory,
@@ -159,8 +155,8 @@ def run_command(
         )
     except Exception as exception:
         manage_log.log_outcome(
-            text=f"Command failed: {command}\n{exception}",
-            outcome=manage_log.ActionOutcome.FAILURE,
+            f"Command failed: {command}\n{exception}",
+            status=manage_log.OutcomeStatus.FAILURE,
         )
         return CommandOutcome(
             succeeded=False,
@@ -287,14 +283,13 @@ def print_sindri_status(
     for package_alias in sorted(sindri_packages):
         package_status = sindri_packages[package_alias]
         package_label = format_package_label(package_status)
-        package_path = f"{manage_log.Symbols.HOOKED_ARROW.value} path: {package_status.package_path}"
         if not package_status.is_valid:
             package_state = f"broken[{package_status.reason}]"
         else:
             package_state = "installed" if package_status.is_installed else "not installed"
-        details.append((package_label, package_state, package_path))
+        details.append((package_label, package_state, str(package_status.package_path)))
     notes: dict[str, str] = {
-        package_label: f"{package_state}\n{4 * ' '}{package_path}"
+        package_label: f"{package_state}, path: {package_path}"
         for (package_label, package_state, package_path) in details
     }
     num_installed = sum(
@@ -304,10 +299,9 @@ def print_sindri_status(
     num_broken = sum(1 for package_state in sindri_packages.values() if not package_state.is_valid)
     num_missing = max(len(sindri_packages) - num_installed - num_broken, 0)
     notes["summary"] = f"installed={num_installed}, not installed={num_missing}, broken={num_broken}"
-    manage_log.log_context(
-        title="Sindri Packages",
-        message="Sindri packages and their install state in this project.",
-        notes=notes,
+    manage_log.log_note(
+        "Sindri packages and their install state in this project",
+        items=notes,
     )
 
 
@@ -332,14 +326,16 @@ def install_self(
         working_directory=target_dir,
         capture_output=False,
     )
-    manage_log.log_empty_lines()
     message = f"Command: {command}"
     succeeded = command_outcome.succeeded
-    manage_log.log_action(
-        title=f"Install `{package_name}`",
-        outcome=manage_log.ActionOutcome.SUCCESS if succeeded else manage_log.ActionOutcome.FAILURE,
-        message=message,
-        notes=notes,
+    if succeeded:
+        outcome_status = manage_log.OutcomeStatus.SUCCESS
+    else:
+        outcome_status = manage_log.OutcomeStatus.FAILURE
+    manage_log.log_outcome(
+        f"Install `{package_name}`: {message}",
+        status=outcome_status,
+        items=notes,
     )
     return succeeded
 
@@ -356,14 +352,16 @@ def uninstall_self(
         working_directory=target_dir,
         capture_output=False,
     )
-    manage_log.log_empty_lines()
     message = f"Command: {command}"
     succeeded = command_outcome.succeeded
-    manage_log.log_action(
-        title=f"Uninstall `{package_name}`",
-        outcome=manage_log.ActionOutcome.SUCCESS if succeeded else manage_log.ActionOutcome.FAILURE,
-        message=message,
-        notes={
+    if succeeded:
+        outcome_status = manage_log.OutcomeStatus.SUCCESS
+    else:
+        outcome_status = manage_log.OutcomeStatus.FAILURE
+    manage_log.log_outcome(
+        f"Uninstall `{package_name}`: {message}",
+        status=outcome_status,
+        items={
             "package-name": package_name,
             "package-path": str(target_dir),
         },
@@ -402,14 +400,16 @@ def install_package(
             capture_output=False,
             message=f"Installing `{package_status.package_name}` package",
         )
-        manage_log.log_empty_lines()
         message = f"Command: {command}"
         succeeded = command_outcome.succeeded
-    manage_log.log_action(
-        title=f"Install `{format_package_label(package_status)}`",
-        outcome=manage_log.ActionOutcome.SUCCESS if succeeded else manage_log.ActionOutcome.FAILURE,
-        message=message,
-        notes=notes,
+    if succeeded:
+        outcome_status = manage_log.OutcomeStatus.SUCCESS
+    else:
+        outcome_status = manage_log.OutcomeStatus.FAILURE
+    manage_log.log_outcome(
+        f"Install `{format_package_label(package_status)}`: {message}",
+        status=outcome_status,
+        items=notes,
     )
     return succeeded
 
@@ -440,14 +440,16 @@ def uninstall_package(
             capture_output=False,
             message=f"Uninstalling `{package_status.package_name}` package",
         )
-        manage_log.log_empty_lines()
         message = f"Command: {command}"
         succeeded = command_outcome.succeeded
-    manage_log.log_action(
-        title=f"Uninstall `{format_package_label(package_status)}`",
-        outcome=manage_log.ActionOutcome.SUCCESS if succeeded else manage_log.ActionOutcome.FAILURE,
-        message=message,
-        notes=notes,
+    if succeeded:
+        outcome_status = manage_log.OutcomeStatus.SUCCESS
+    else:
+        outcome_status = manage_log.OutcomeStatus.FAILURE
+    manage_log.log_outcome(
+        f"Uninstall `{format_package_label(package_status)}`: {message}",
+        status=outcome_status,
+        items=notes,
     )
     return succeeded
 
@@ -524,19 +526,11 @@ class LinkPackages:
             raise FileNotFoundError(f"Target package directory does not exist: {format_path(target_dir)}")
         pyproject_path = target_dir / "pyproject.toml"
         if not pyproject_path.exists():
-            manage_log.log_outcome(
-                text=f"No pyproject.toml found under: {format_path(target_dir)}",
-                outcome=manage_log.ActionOutcome.FAILURE,
-            )
-            sys.exit(1)
+            manage_log.exit_with_error(f"No pyproject.toml found under: {format_path(target_dir)}")
         try:
             ensure_package_root(target_dir)
         except Exception as exception:
-            manage_log.log_outcome(
-                text=str(exception),
-                outcome=manage_log.ActionOutcome.FAILURE,
-            )
-            sys.exit(1)
+            manage_log.exit_with_error(str(exception))
         self.target_dir = target_dir
 
     def _collect_actions_from_args(
@@ -593,19 +587,20 @@ class LinkPackages:
             "packages not installed": format_list(labels_packages_not_installed),
             "show sindri status": self.show_sindri_status,
         }
-        manage_log.log_context(
-            title="Planned Actions",
-            notes=notes,
-            message="Review the items above.",
+        manage_log.log_note(
+            "Planned actions",
+            items=notes,
         )
-        user_response = input("Proceed? [y/N]: ").strip().lower()
-        if user_response not in ("y", "yes"):
+        user_wants_to_proceed = manage_log.ask(
+            "Proceed?",
+            input_value_type=cmd_args.InputValueTypes.YES_OR_NO,
+        )
+        if not user_wants_to_proceed:
             manage_log.log_outcome(
-                text="Aborted by user.",
-                outcome=manage_log.ActionOutcome.SKIPPED,
+                "Aborted by user",
+                status=manage_log.OutcomeStatus.SKIPPED,
             )
             sys.exit(1)
-        manage_log.log_empty_lines()
 
     def parse_and_verify_args(
         self,
@@ -660,10 +655,10 @@ class LinkPackages:
             results=self.outcome_summary.packages_uninstalled,
             sindri_packages=self.sindri_packages,
         )
-        manage_log.log_summary(
-            title="Final Summary",
-            message="Finished.",
-            notes={
+        manage_log.log_note(
+            "Final summary",
+            prepend_empty_line=True,
+            items={
                 "self-install": format_optional_outcome(self.outcome_summary.install_self),
                 "self-uninstall": format_optional_outcome(self.outcome_summary.uninstall_self),
                 "Successfully installed": format_list(successful_installs),
