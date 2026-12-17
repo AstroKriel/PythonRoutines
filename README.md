@@ -20,7 +20,7 @@ hash -r
 ```
 if commands are not immediately found in your shell.
 
-> Note: `sindri` depends on `jormi` (for logging and shell utilities), and uses `jormi` installed as a non-editable path dependency. After significant `jormi` changes, update the tools.
+> Note: `sindri` depends on `huginn` (for logging and shell utilities), pinned to a git commit, and on `jormi` (for list utilities), installed as an editable path dependency. `jormi` changes apply straight away; after bumping the `huginn` pin, update the tools.
 
 ## Project layout
 
