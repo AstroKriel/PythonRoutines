@@ -1,8 +1,6 @@
 # PythonRoutines (Sindri; the dwarven brother at the Forge)
 
-`sindri` is [Asgard](https://github.com/AstroKriel/Asgard)'s Python dev layer. It's the home of my Python packages (see [Project layout](#project-layout)), and provides two command line tools to help with development. You can install and manage these tools using the convenient scripts in [Setup](#setup), which make these tools available system-wide, independent of any project's virtual environment; pass `-h` to either tool for usage details.
-
-`sindri_packages.py` manages which `sindri/submodules/` packages are installed into a given Python project's `.venv`. This is intended when the repository is under active development alongside the packages that are not yet pinned as formal dependencies. This script takes a `--target-dir` (the project root), and flags for each package (`--jormi`, `--quokka`, etc.) with `--no-<package>` variants to uninstall, and `--self-install`/`--self-uninstall` for the target project's own package; `--status` shows the current installed state of all packages in the current repo. Once a dependency is settled, it should be declared properly in `pyproject.toml` and the local install should be removed.
+`sindri` is [Asgard](https://github.com/AstroKriel/Asgard)'s Python dev layer. It's the home of my Python packages (see [Project layout](#project-layout)), and provides a command line tool to help with development. You can install and manage it using the convenient scripts in [Setup](#setup), which make it available system-wide, independent of any project's virtual environment; pass `-h` for usage details.
 
 `format_python_files.py` standardises the formatting of Python file content (indentation, spacing, line length, etc.) based on the rules defined in `.style.yapf`. It also optionally takes `targets` (files or directories); if none are given, then it recursively formats all Python files under the current working directory.
 
@@ -32,7 +30,7 @@ sindri/
 │   ├── install.sh  # installs the sindri CLI tools via uv
 │   ├── update.sh  # reinstalls the sindri CLI tools
 │   ├── uninstall.sh  # removes the sindri CLI tools
-│   └── cli/  # source for both Python command line tools
+│   └── cli/  # source for the Python command line tool
 ├── submodules/
 │   ├── aegir/  # exact 1D ideal-MHD Riemann solver (reference solutions)
 │   ├── bifrost/  # data pipeline utilities
