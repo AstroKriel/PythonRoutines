@@ -1,4 +1,4 @@
-# PythonRoutines (`sindri`; brother of Brokkr, at the forge)
+# PythonRoutines (`sindri`; brother of Brokkr)
 
 `sindri` is [Asgard](https://github.com/AstroKriel/Asgard)'s Python dev layer. It's the home of my Python packages (see [Project layout](#project-layout)), and provides a command line tool to help with development. You can install and manage it using the convenient scripts in [Getting set up](#getting-set-up), which make it available system-wide, independent of any project's virtual environment; pass `-h` for usage details.
 
