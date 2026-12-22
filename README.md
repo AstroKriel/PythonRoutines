@@ -25,7 +25,7 @@ if commands are not immediately found in your shell.
 ## Project layout
 
 ```text
-sindri/
+sindri/  # project root
 ├── tools/
 │   ├── install.sh  # installs the sindri CLI tools via uv
 │   ├── update.sh  # reinstalls the sindri CLI tools
