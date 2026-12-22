@@ -36,5 +36,5 @@
 	branch = main
 [submodule "submodules/loki"]
 	path = submodules/loki
-	url = git@github.com:AstroKriel/CorrelationSampler-python.git
+	url = git@github.com:AstroKriel/CorrelationEstimator-python.git
 	branch = main
