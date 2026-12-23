@@ -38,3 +38,7 @@
 	path = submodules/loki
 	url = git@github.com:AstroKriel/CorrelationEstimator-python.git
 	branch = main
+[submodule "submodules/sleipnir"]
+	path = submodules/sleipnir
+	url = git@github.com:AstroKriel/EnergyTransfer.git
+	branch = main
