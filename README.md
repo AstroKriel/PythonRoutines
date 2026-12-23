@@ -37,6 +37,7 @@ sindri/  # project root
 │   ├── huginn/  # terminal output and command running for command line tools
 │   ├── jormi/  # MHD turbulence statistics, fitting, figures, and type-safe I/O
 │   ├── loki/  # correlation statistics of scalar and vector fields
+│   ├── sleipnir/  # energy transfer between scales
 │   ├── vegtamr/  # line integral convolutions
 │   ├── ww-arepo-sims/  # AREPO simulation interface
 │   ├── ww-flash-sims/  # FLASH simulation interface
