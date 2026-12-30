@@ -1,3 +1,10 @@
-## extraneous MacOS files
+## extraneous artefacts
 .DS_Store
 __pycache__/
+.venv/
+
+## worktrees of the submodules
+*-worktrees/
+
+## tag to indicate a directory should be ignored; leave this last so it always wins
+*.gitignored/
