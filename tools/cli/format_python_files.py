@@ -171,7 +171,12 @@ class _RemoveBlankLinesInFunctions(libcst.CSTTransformer):
         previous_is_definition = False
         for statement in node.body:
             is_definition = isinstance(statement, (libcst.FunctionDef, libcst.ClassDef))
-            if is_definition or previous_is_definition:
+            ## every statement is one of these two kinds, but their shared base class does not declare `leading_lines`
+            has_leading_lines = isinstance(
+                statement,
+                (libcst.SimpleStatementLine, libcst.BaseCompoundStatement),
+            )
+            if has_leading_lines and (is_definition or previous_is_definition):
                 self._lines_to_keep.update(statement.leading_lines)
             previous_is_definition = is_definition
 
