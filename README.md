@@ -36,7 +36,7 @@ sindri/  # project root
 │       ├── run_formatters.py  # runs `isort`, `add-trailing-comma` and `yapf`
 │       ├── .isort.cfg  # settings of `isort`
 │       └── .style.yapf  # settings of `yapf`
-├── utests/  # unit tests of the layout rules
+├── utests/  # unit tests of the layout rules and of the whole formatter
 ├── submodules/
 │   ├── aegir/  # exact 1D ideal-MHD Riemann solver (reference solutions)
 │   ├── bifrost/  # HDF5 data manager

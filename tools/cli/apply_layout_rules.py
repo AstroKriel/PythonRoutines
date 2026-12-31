@@ -30,23 +30,29 @@ class _CommaTransformer(libcst.CSTTransformer):
         return (comment is None) or (TYPE_CHECK_COMMENT not in comment.value)
 
 
-class _RemoveTrailingCommasFromSingleArgumentCalls(_CommaTransformer):
+class _RemoveTrailingCommasFromCalls(_CommaTransformer):
 
     def leave_Call(
         self,
         original_node: libcst.Call,
         updated_node: libcst.Call,
     ) -> libcst.Call:
-        if len(updated_node.args) != 1:
+        if (not updated_node.args) or (_count_keyword_arguments(updated_node) >= 2):
             return updated_node
-        single_argument = updated_node.args[0]
-        if isinstance(single_argument.comma, libcst.MaybeSentinel):
+        last_argument = updated_node.args[-1]
+        if isinstance(last_argument.comma, libcst.MaybeSentinel):
             return updated_node
-        if _check_comma_has_comment(single_argument.comma):
+        if _check_comma_has_comment(last_argument.comma):
             return updated_node
         return updated_node.with_changes(
-            args=(single_argument.with_changes(comma=libcst.MaybeSentinel.DEFAULT), ),
+            args=(*updated_node.args[:-1], last_argument.with_changes(comma=libcst.MaybeSentinel.DEFAULT)),
         )
+
+
+def _count_keyword_arguments(
+    call: libcst.Call,
+) -> int:
+    return sum(1 for _argument in call.args if _argument.keyword is not None)
 
 
 def _check_comma_has_comment(
@@ -172,8 +178,7 @@ class _SplitCallsWithKeywordArguments(_CommaTransformer):
         original_node: libcst.Call,
         updated_node: libcst.Call,
     ) -> libcst.Call:
-        num_keyword_arguments = sum(1 for _argument in updated_node.args if _argument.keyword is not None)
-        if num_keyword_arguments < 2:
+        if _count_keyword_arguments(updated_node) < 2:
             return updated_node
         last_argument = updated_node.args[-1]
         if not isinstance(last_argument.comma, libcst.MaybeSentinel):
@@ -219,11 +224,11 @@ def remove_blank_lines_in_functions(
     return libcst.parse_module(source).visit(_RemoveBlankLinesInFunctions()).code
 
 
-def remove_trailing_commas_from_single_argument_calls(
+def remove_trailing_commas_from_calls(
     source: str,
 ) -> str:
-    """Remove the trailing comma of each call with one argument, so that `yapf` joins the call when it fits on one line."""
-    return libcst.parse_module(source).visit(_RemoveTrailingCommasFromSingleArgumentCalls()).code
+    """Remove trailing commas from calls that name fewer than two arguments; `yapf` then joins what fits."""
+    return libcst.parse_module(source).visit(_RemoveTrailingCommasFromCalls()).code
 
 
 def split_signatures(

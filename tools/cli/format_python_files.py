@@ -98,10 +98,7 @@ def apply_layout_rule(
         new_source = layout_rule(source)
         if new_source != source:
             _ = file_path.write_text(new_source, encoding="utf-8")
-    manage_log.log_outcome(
-        f"Completed: {description}",
-        status=manage_log.OutcomeStatus.SUCCESS,
-    )
+    manage_log.log_outcome(f"Completed: {description}", status=manage_log.OutcomeStatus.SUCCESS)
 
 
 ##
@@ -127,10 +124,7 @@ def format_project(
         manage_log.log_note(
             "No Python files were found under: " + ww_lists.format_list_as_string(elems=target_paths),
         )
-        manage_log.log_outcome(
-            "Nothing to do",
-            status=manage_log.OutcomeStatus.SKIPPED,
-        )
+        manage_log.log_outcome("Nothing to do", status=manage_log.OutcomeStatus.SKIPPED)
         return 0
     ## must come first: `yapf` then formats the imports that it splits.
     run_formatters.sort_and_split_imports(python_file_paths)
@@ -140,11 +134,11 @@ def format_project(
         layout_rule=apply_layout_rules.remove_blank_lines_in_functions,
         description="Remove blank lines inside functions",
     )
-    ## must precede `yapf`: without a trailing comma, a single-argument call that fits on one line is joined again.
+    ## must precede `yapf`: without a trailing comma, a call that fits on one line is joined again.
     apply_layout_rule(
         python_file_paths,
-        layout_rule=apply_layout_rules.remove_trailing_commas_from_single_argument_calls,
-        description="Remove trailing commas from single-argument calls",
+        layout_rule=apply_layout_rules.remove_trailing_commas_from_calls,
+        description="Remove trailing commas from calls with fewer than two keyword arguments",
     )
     ## breaks the lines that are too long, so that the comma steps below see which calls are split.
     run_formatters.run_yapf(python_file_paths)
@@ -171,10 +165,7 @@ def format_project(
     ## the code around those is now split too, so it gets its trailing commas and is formatted again.
     run_formatters.add_trailing_commas(python_file_paths)
     run_formatters.run_yapf(python_file_paths)
-    manage_log.log_outcome(
-        "Formatting finished",
-        status=manage_log.OutcomeStatus.SUCCESS,
-    )
+    manage_log.log_outcome("Formatting finished", status=manage_log.OutcomeStatus.SUCCESS)
     return 0
 
 
@@ -198,12 +189,7 @@ def main(
         ),
     )
     args = parser.parse_args(argv if (argv is not None) else sys.argv[1:])
-    return format_project(
-        typing.cast(
-            list[str],
-            args.targets,
-        ),
-    )
+    return format_project(typing.cast(list[str], args.targets))
 
 
 ##
