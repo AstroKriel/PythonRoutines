@@ -155,19 +155,17 @@ def _add_trailing_comma_to_signature(
                     last_param.with_changes(comma=comma),
                 ),
             )
+    elif isinstance(params.star_arg, libcst.Param):
+        if isinstance(params.star_arg.comma, libcst.MaybeSentinel):
+            return params.with_changes(star_arg=params.star_arg.with_changes(comma=comma))
     elif params.params:
         last_param = params.params[-1]
         if isinstance(last_param.comma, libcst.MaybeSentinel):
             return params.with_changes(params=(*params.params[:-1], last_param.with_changes(comma=comma)))
-    elif params.posonly_params:
-        last_param = params.posonly_params[-1]
-        if isinstance(last_param.comma, libcst.MaybeSentinel):
-            return params.with_changes(
-                posonly_params=(
-                    *params.posonly_params[:-1],
-                    last_param.with_changes(comma=comma),
-                ),
-            )
+    elif isinstance(params.posonly_ind, libcst.ParamSlash):
+        ## the `/` comes last here, so it takes the comma.
+        if isinstance(params.posonly_ind.comma, libcst.MaybeSentinel):
+            return params.with_changes(posonly_ind=params.posonly_ind.with_changes(comma=comma))
     return params
 
 
