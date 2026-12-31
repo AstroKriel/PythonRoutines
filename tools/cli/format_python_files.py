@@ -177,7 +177,10 @@ class _RemoveBlankLinesInFunctions(libcst.CSTTransformer):
                 (libcst.SimpleStatementLine, libcst.BaseCompoundStatement),
             )
             if has_leading_lines and (is_definition or previous_is_definition):
-                self._lines_to_keep.update(statement.leading_lines)
+                for line in statement.leading_lines:
+                    if line.comment is not None:
+                        break
+                    self._lines_to_keep.add(line)
             previous_is_definition = is_definition
 
     def leave_EmptyLine(
