@@ -137,28 +137,16 @@ class _AddTrailingCommas(_LayoutTransformer):
         original_node: libcst.FunctionDef,
         updated_node: libcst.FunctionDef,
     ) -> libcst.FunctionDef:
-        return updated_node.with_changes(
-            params=_ensure_trailing_comma(
-                updated_node.params,
-            ),
-        )
+        return updated_node.with_changes(params=_ensure_trailing_comma(updated_node.params))
 
 
 def _ensure_trailing_comma(
     params: libcst.Parameters,
 ) -> libcst.Parameters:
-    comma: libcst.Comma = libcst.Comma(
-        whitespace_after=libcst.SimpleWhitespace(
-            "",
-        ),
-    )
+    comma: libcst.Comma = libcst.Comma(whitespace_after=libcst.SimpleWhitespace(""))
     if params.star_kwarg is not None:
         if isinstance(params.star_kwarg.comma, libcst.MaybeSentinel):
-            return params.with_changes(
-                star_kwarg=params.star_kwarg.with_changes(
-                    comma=comma,
-                ),
-            )
+            return params.with_changes(star_kwarg=params.star_kwarg.with_changes(comma=comma))
     elif params.kwonly_params:
         last = params.kwonly_params[-1]
         if isinstance(last.comma, libcst.MaybeSentinel):
@@ -171,9 +159,7 @@ def _ensure_trailing_comma(
     elif params.params:
         last = params.params[-1]
         if isinstance(last.comma, libcst.MaybeSentinel):
-            return params.with_changes(
-                params=(*params.params[:-1], last.with_changes(comma=comma)),
-            )
+            return params.with_changes(params=(*params.params[:-1], last.with_changes(comma=comma)))
     elif params.posonly_params:
         last = params.posonly_params[-1]
         if isinstance(last.comma, libcst.MaybeSentinel):
@@ -199,12 +185,8 @@ class _ExpandKeywordArgCalls(_LayoutTransformer):
         last_arg = updated_node.args[-1]
         if not isinstance(last_arg.comma, libcst.MaybeSentinel):
             return updated_node
-        comma = libcst.Comma(
-            whitespace_after=libcst.SimpleWhitespace(""),
-        )
-        return updated_node.with_changes(
-            args=(*updated_node.args[:-1], last_arg.with_changes(comma=comma)),
-        )
+        comma = libcst.Comma(whitespace_after=libcst.SimpleWhitespace(""))
+        return updated_node.with_changes(args=(*updated_node.args[:-1], last_arg.with_changes(comma=comma)))
 
 
 class _ExpandNestedSingleArgCalls(_LayoutTransformer):
@@ -223,12 +205,8 @@ class _ExpandNestedSingleArgCalls(_LayoutTransformer):
         inner_is_split = bool(inner_args) and not isinstance(inner_args[-1].comma, libcst.MaybeSentinel)
         if not inner_is_split or not isinstance(outer_arg.comma, libcst.MaybeSentinel):
             return updated_node
-        comma = libcst.Comma(
-            whitespace_after=libcst.SimpleWhitespace(""),
-        )
-        return updated_node.with_changes(
-            args=(outer_arg.with_changes(comma=comma), ),
-        )
+        comma = libcst.Comma(whitespace_after=libcst.SimpleWhitespace(""))
+        return updated_node.with_changes(args=(outer_arg.with_changes(comma=comma), ))
 
 
 ##
@@ -492,8 +470,6 @@ def main(
 ##
 
 if __name__ == "__main__":
-    raise SystemExit(
-        main(),
-    )
+    raise SystemExit(main())
 
 ## } SCRIPT
