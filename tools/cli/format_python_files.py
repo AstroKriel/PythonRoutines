@@ -441,10 +441,10 @@ def add_trailing_commas(
     )
 
 
-def format_code(
+def run_yapf(
     python_file_paths: list[Path],
 ) -> None:
-    """Run `yapf`, which sets the line breaks, indentation and spacing; the other steps handle the rest."""
+    """Run `yapf` (Yet Another Python Formatter), which sets the line breaks, indentation and spacing."""
     if not python_file_paths:
         manage_log.log_note("No Python files to format")
         return
@@ -453,7 +453,7 @@ def format_code(
             f"Settings file `{YAPF_SETTINGS_PATH.name}` not found next to this script; "
             f"expected it at {YAPF_SETTINGS_PATH}.",
         )
-    manage_log.log_task(f"Formatting code with `yapf` ({len(python_file_paths)} files)")
+    manage_log.log_task(f"Running `yapf` ({len(python_file_paths)} files)")
     _ = manage_shell.run_cmd_and_show_output(
         cmd_parts=[
             "uvx",
@@ -468,7 +468,7 @@ def format_code(
         timeout_seconds=300,
     )
     manage_log.log_outcome(
-        "Completed formatting code with `yapf`",
+        "Completed running `yapf`",
         status=manage_log.OutcomeStatus.SUCCESS,
     )
 
@@ -501,14 +501,14 @@ def format_project(
             status=manage_log.OutcomeStatus.SKIPPED,
         )
         return 0
-    ## must come first: `yapf` then lays out the imports that it splits.
+    ## must come first: `yapf` then formats the imports that it splits.
     sort_and_split_imports(python_file_paths)
     ## must precede `yapf`, which puts one blank line around each nested function or class.
     remove_blank_lines_in_functions(python_file_paths)
     ## must precede `yapf`: without a trailing comma, a single-argument call that fits on one line is joined again.
     remove_trailing_commas_from_single_argument_calls(python_file_paths)
     ## breaks the lines that are too long, so that the comma steps below see which calls are split.
-    format_code(python_file_paths)
+    run_yapf(python_file_paths)
     ## must precede the steps that split calls: it removes trailing commas on one line, which would undo them.
     add_trailing_commas(python_file_paths)
     split_signatures(python_file_paths)
@@ -516,10 +516,10 @@ def format_project(
     ## must follow the steps that split calls: a split inner call also splits the call around it.
     split_nested_calls(python_file_paths)
     ## splits everything that ends in a trailing comma.
-    format_code(python_file_paths)
+    run_yapf(python_file_paths)
     ## the code around those is now split too, so it gets its trailing commas and is formatted again.
     add_trailing_commas(python_file_paths)
-    format_code(python_file_paths)
+    run_yapf(python_file_paths)
     manage_log.log_outcome(
         "Formatting finished",
         status=manage_log.OutcomeStatus.SUCCESS,
