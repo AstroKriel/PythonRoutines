@@ -33,4 +33,8 @@ split_before_logical_operator = true
 ## each dict entry on its own line when multiline
 each_dict_entry_on_separate_line = true
 
+## === Comments that belong to a line
+## never reformat a line that ends with this comment, since the comment only applies to its own line
+i18n_comment = #.*pyright: ignore
+
 ## .
