@@ -441,18 +441,19 @@ def add_trailing_commas(
     )
 
 
-def lay_out_code(
+def format_code(
     python_file_paths: list[Path],
 ) -> None:
+    """Run `yapf`, which sets the line breaks, indentation and spacing; the other steps handle the rest."""
     if not python_file_paths:
-        manage_log.log_note("No Python files to lay out")
+        manage_log.log_note("No Python files to format")
         return
     if not YAPF_SETTINGS_PATH.exists():
         manage_log.exit_with_error(
             f"Settings file `{YAPF_SETTINGS_PATH.name}` not found next to this script; "
             f"expected it at {YAPF_SETTINGS_PATH}.",
         )
-    manage_log.log_task(f"Laying out code ({len(python_file_paths)} files)")
+    manage_log.log_task(f"Formatting code with `yapf` ({len(python_file_paths)} files)")
     _ = manage_shell.run_cmd_and_show_output(
         cmd_parts=[
             "uvx",
@@ -467,7 +468,7 @@ def lay_out_code(
         timeout_seconds=300,
     )
     manage_log.log_outcome(
-        "Completed laying out code",
+        "Completed formatting code with `yapf`",
         status=manage_log.OutcomeStatus.SUCCESS,
     )
 
@@ -507,7 +508,7 @@ def format_project(
     ## must precede `yapf`: without a trailing comma, a single-argument call that fits on one line is joined again.
     remove_trailing_commas_from_single_argument_calls(python_file_paths)
     ## breaks the lines that are too long, so that the comma steps below see which calls are split.
-    lay_out_code(python_file_paths)
+    format_code(python_file_paths)
     ## must precede the steps that split calls: it removes trailing commas on one line, which would undo them.
     add_trailing_commas(python_file_paths)
     split_signatures(python_file_paths)
@@ -515,10 +516,10 @@ def format_project(
     ## must follow the steps that split calls: a split inner call also splits the call around it.
     split_nested_calls(python_file_paths)
     ## splits everything that ends in a trailing comma.
-    lay_out_code(python_file_paths)
-    ## the code around those is now split too, so it gets its trailing commas and is laid out again.
+    format_code(python_file_paths)
+    ## the code around those is now split too, so it gets its trailing commas and is formatted again.
     add_trailing_commas(python_file_paths)
-    lay_out_code(python_file_paths)
+    format_code(python_file_paths)
     manage_log.log_outcome(
         "Formatting finished",
         status=manage_log.OutcomeStatus.SUCCESS,
