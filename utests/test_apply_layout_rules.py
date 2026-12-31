@@ -132,6 +132,9 @@ class TestLayoutRules_Signatures(unittest.TestCase):
         cases = {
             "def f(a): ...\n": "def f(a,): ...\n",
             "def f(*, a): ...\n": "def f(*, a,): ...\n",
+            "def f(a, *values): ...\n": "def f(a, *values,): ...\n",
+            "def f(a, /): ...\n": "def f(a, /,): ...\n",
+            "def f(a, /, b): ...\n": "def f(a, /, b,): ...\n",
             "def f(a, **options): ...\n": "def f(a, **options,): ...\n",
         }
         for source, expected in cases.items():
@@ -141,7 +144,7 @@ class TestLayoutRules_Signatures(unittest.TestCase):
     def test_signatures_that_need_no_comma_stay(
         self,
     ):
-        for source in ("def f(): ...\n", "def f(a,): ...\n"):
+        for source in ("def f(): ...\n", "def f(a,): ...\n", "def f(*values,): ...\n", "def f(a, /,): ...\n"):
             with self.subTest(source=source):
                 self.assertEqual(apply_layout_rules.split_signatures(source), source)
 

@@ -163,6 +163,26 @@ FUNCTION_CASES: dict[str, tuple[str, str]] = {
             return a
         """,
     ),
+    "signature_ending_in_star_argument": (
+        "def foo(a, *values): return a",
+        """
+        def foo(
+            a,
+            *values,
+        ):
+            return a
+        """,
+    ),
+    "signature_ending_in_slash": (
+        "def foo(a, /): return a",
+        """
+        def foo(
+            a,
+            /,
+        ):
+            return a
+        """,
+    ),
     "signature_without_parameters": (
         """
         def foo():
