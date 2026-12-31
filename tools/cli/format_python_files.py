@@ -27,6 +27,9 @@ from jormi import ww_lists
 SCRIPT_DIR = Path(__file__).resolve().parent
 STYLE_FILE_NAME = ".style.yapf"
 STYLE_FILE_PATH = SCRIPT_DIR / STYLE_FILE_NAME
+IMPORT_STYLE_FILE_NAME = ".isort.cfg"
+IMPORT_STYLE_FILE_PATH = SCRIPT_DIR / IMPORT_STYLE_FILE_NAME
+TYPE_CHECK_COMMENT = "pyright: ignore"
 FILES_TO_IGNORE: set[str] = set()
 DIRS_TO_IGNORE: tuple[str, ...] = (
     ".DS_Store",
@@ -88,7 +91,18 @@ def collect_py_files(
 ##
 
 
-class _RemoveSingleArgTrailingComma(libcst.CSTTransformer):
+class _LayoutTransformer(libcst.CSTTransformer):
+    """Leave statements that end in a type-check comment alone: the comment only applies to its own line."""
+
+    def visit_SimpleStatementLine(
+        self,
+        node: libcst.SimpleStatementLine,
+    ) -> bool:
+        comment = node.trailing_whitespace.comment
+        return (comment is None) or (TYPE_CHECK_COMMENT not in comment.value)
+
+
+class _RemoveSingleArgTrailingComma(_LayoutTransformer):
 
     def leave_Call(
         self,
@@ -116,7 +130,7 @@ def _comma_carries_comment(
     return whitespace_after.first_line.comment is not None
 
 
-class _AddTrailingCommas(libcst.CSTTransformer):
+class _AddTrailingCommas(_LayoutTransformer):
 
     def leave_FunctionDef(
         self,
@@ -172,7 +186,7 @@ def _ensure_trailing_comma(
     return params
 
 
-class _ExpandKeywordArgCalls(libcst.CSTTransformer):
+class _ExpandKeywordArgCalls(_LayoutTransformer):
 
     def leave_Call(
         self,
@@ -193,7 +207,7 @@ class _ExpandKeywordArgCalls(libcst.CSTTransformer):
         )
 
 
-class _ExpandNestedSingleArgCalls(libcst.CSTTransformer):
+class _ExpandNestedSingleArgCalls(_LayoutTransformer):
 
     def leave_Call(
         self,
@@ -205,25 +219,16 @@ class _ExpandNestedSingleArgCalls(libcst.CSTTransformer):
         outer_arg = updated_node.args[0]
         if not isinstance(outer_arg.value, libcst.Call):
             return updated_node
-        inner_call = outer_arg.value
-        if len(inner_call.args) <= 1:
+        inner_args = outer_arg.value.args
+        inner_is_split = bool(inner_args) and not isinstance(inner_args[-1].comma, libcst.MaybeSentinel)
+        if not inner_is_split or not isinstance(outer_arg.comma, libcst.MaybeSentinel):
             return updated_node
         comma = libcst.Comma(
-            whitespace_after=libcst.SimpleWhitespace(
-                "",
-            ),
+            whitespace_after=libcst.SimpleWhitespace(""),
         )
-        last_inner_arg = inner_call.args[-1] if inner_call.args else None
-        if (last_inner_arg is not None and isinstance(last_inner_arg.comma, libcst.MaybeSentinel)
-                and not isinstance(last_inner_arg.value, libcst.GeneratorExp)):
-            inner_call = inner_call.with_changes(
-                args=(*inner_call.args[:-1], last_inner_arg.with_changes(comma=comma)),
-            )
-        new_outer_arg = outer_arg.with_changes(
-            value=inner_call,
-            comma=comma if isinstance(outer_arg.comma, libcst.MaybeSentinel) else outer_arg.comma,
+        return updated_node.with_changes(
+            args=(outer_arg.with_changes(comma=comma), ),
         )
-        return updated_node.with_changes(args=(new_outer_arg, ))
 
 
 ##
@@ -232,10 +237,12 @@ class _ExpandNestedSingleArgCalls(libcst.CSTTransformer):
 
 
 def ensure_styling_rules_exist() -> None:
-    if not STYLE_FILE_PATH.exists():
-        manage_log.exit_with_error(
-            f"Style file `{STYLE_FILE_NAME}` not found next to this script; expected it at {STYLE_FILE_PATH}.",
-        )
+    for style_file_path in (STYLE_FILE_PATH, IMPORT_STYLE_FILE_PATH):
+        if not style_file_path.exists():
+            manage_log.exit_with_error(
+                f"Style file `{style_file_path.name}` not found next to this script; "
+                f"expected it at {style_file_path}.",
+            )
 
 
 def ensure_uv_is_available() -> None:
@@ -244,6 +251,29 @@ def ensure_uv_is_available() -> None:
         manage_log.exit_with_error("`uv` not found in PATH. Install uv first.")
     manage_log.log_outcome(
         "Found `uv`",
+        status=manage_log.OutcomeStatus.SUCCESS,
+    )
+
+
+def apply_import_style(
+    py_paths: list[Path],
+) -> None:
+    if not py_paths:
+        manage_log.log_note("No Python files to sort imports in")
+        return
+    manage_log.log_task(f"Sorting and splitting imports ({len(py_paths)} files)")
+    _ = manage_shell.run_cmd_and_show_output(
+        cmd_parts=[
+            "uvx",
+            ("--from", "isort"),
+            "isort",
+            ("--settings-file", str(IMPORT_STYLE_FILE_PATH)),
+            *[str(file_path) for file_path in py_paths],
+        ],
+        timeout_seconds=300,
+    )
+    manage_log.log_outcome(
+        "Completed import sorting",
         status=manage_log.OutcomeStatus.SUCCESS,
     )
 
@@ -331,17 +361,16 @@ def apply_trailing_commas_to_multiline(
         manage_log.log_note("No Python files to update for trailing commas")
         return
     manage_log.log_task(f"Adding trailing commas where safe ({len(py_paths)} files)")
-    for file_path in py_paths:
-        _ = manage_shell.run_cmd_and_show_output(
-            cmd_parts=[
-                "uvx",
-                ("--from", "add-trailing-comma"),
-                "add-trailing-comma",
-                "--exit-zero-even-if-changed",
-                str(file_path),
-            ],
-            timeout_seconds=120,
-        )
+    _ = manage_shell.run_cmd_and_show_output(
+        cmd_parts=[
+            "uvx",
+            ("--from", "add-trailing-comma"),
+            "add-trailing-comma",
+            "--exit-zero-even-if-changed",
+            *[str(file_path) for file_path in py_paths],
+        ],
+        timeout_seconds=300,
+    )
     manage_log.log_outcome(
         "Completed trailing-commas pass",
         status=manage_log.OutcomeStatus.SUCCESS,
@@ -359,19 +388,19 @@ def apply_yapf_style(
             f"Style file `{STYLE_FILE_NAME}` was not found next to this script; expected it at {STYLE_FILE_PATH}.",
         )
     manage_log.log_task(f"Running YAPF-styling on {len(py_paths)} file(s)")
-    for file_path in py_paths:
-        _ = manage_shell.run_cmd_and_show_output(
-            cmd_parts=[
-                "uvx",
-                ("--from", "yapf"),
-                "yapf",
-                "-i",
-                "--verbose",
-                ("--style", str(STYLE_FILE_PATH)),
-                str(file_path),
-            ],
-            timeout_seconds=300,
-        )
+    _ = manage_shell.run_cmd_and_show_output(
+        cmd_parts=[
+            "uvx",
+            ("--from", "yapf"),
+            "yapf",
+            "-i",
+            "--parallel",
+            "--verbose",
+            ("--style", str(STYLE_FILE_PATH)),
+            *[str(file_path) for file_path in py_paths],
+        ],
+        timeout_seconds=300,
+    )
     manage_log.log_outcome(
         "Completed YAPF formatting",
         status=manage_log.OutcomeStatus.SUCCESS,
@@ -406,15 +435,22 @@ def format_project(
             status=manage_log.OutcomeStatus.SKIPPED,
         )
         return 0
-    ## must precede `add-trailing-comma`: it does not remove single-arg trailing commas.
+    ## must come first: imports that it splits are then laid out by YAPF.
+    apply_import_style(py_paths)
+    ## must precede YAPF: without their trailing comma, single-arg calls that fit on one line are joined again.
     apply_single_arg_trailing_comma_removal(py_paths)
-    ## must precede keyword-arg expansion: it strips inline trailing commas, which would undo step 5.
+    ## breaks the lines that are too long, so that the comma steps below see which calls are split.
+    apply_yapf_style(py_paths)
+    ## must precede keyword-arg expansion: it strips inline trailing commas, which would undo that step.
     apply_trailing_commas_to_multiline(py_paths)
     apply_fn_signature_expansion(py_paths)
-    apply_nested_call_expansion(py_paths)
-    ## must follow `add-trailing-comma` (step 2) so the inline commas it adds survive to YAPF.
     apply_keyword_arg_call_expansion(py_paths)
-    ## expands every trailing-comma construct to multi-line; must run last.
+    ## must follow the steps that split calls: a split inner call also splits the call around it.
+    apply_nested_call_expansion(py_paths)
+    ## expands every trailing-comma construct to multi-line.
+    apply_yapf_style(py_paths)
+    ## calls around those constructs are now multi-line too, so they get their trailing commas and are laid out.
+    apply_trailing_commas_to_multiline(py_paths)
     apply_yapf_style(py_paths)
     manage_log.log_outcome(
         "Formatting finished",
