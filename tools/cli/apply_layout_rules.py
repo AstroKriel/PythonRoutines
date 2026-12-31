@@ -227,7 +227,7 @@ def remove_blank_lines_in_functions(
 def remove_trailing_commas_from_calls(
     source: str,
 ) -> str:
-    """Remove the trailing comma of each call that names fewer than two arguments, so that only its length splits it."""
+    """Remove trailing commas from calls that name fewer than two arguments; `yapf` then joins what fits."""
     return libcst.parse_module(source).visit(_RemoveTrailingCommasFromCalls()).code
 
 
