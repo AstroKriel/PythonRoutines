@@ -32,10 +32,15 @@ packages = ["tools/cli"]
 allow-direct-references = true
 
 [dependency-groups]
-dev = ["basedpyright>=1.0"]
+dev = ["basedpyright>=1.0", "pytest>=9.0.2"]
+
+[tool.pytest.ini_options]
+pythonpath = ["tools"]
+testpaths = ["utests"]
 
 [tool.basedpyright]
-include = ["tools/cli"]
+include = ["tools/cli", "utests"]
+extraPaths = ["tools"]
 ## submodules are independent packages with their own pyright configs; exclude them so
 ## pyright does not claim their files under this project when opening from a parent directory
 exclude = ["submodules"]
