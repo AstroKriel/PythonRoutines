@@ -2,7 +2,7 @@
 
 `sindri` is [Asgard](https://github.com/AstroKriel/Asgard)'s Python dev layer. It's the home of my Python packages (see [Project layout](#project-layout)), and provides a command line tool to help with development. You can install and manage it using the convenient scripts in [Getting set up](#getting-set-up), which make it available system-wide, independent of any project's virtual environment; pass `-h` for usage details.
 
-`format_python_files.py` standardises the formatting of Python file content (indentation, spacing, line length, etc.) based on the rules defined in `.style.yapf`. It also optionally takes `targets` (files or directories); if none are given, then it recursively formats all Python files under the current working directory.
+`format_python_files.py` standardises the formatting of Python file content (indentation, spacing, line length, etc.) based on the rules defined in `.style.yapf`, and sorts and splits imports based on `.isort.cfg`. It also optionally takes `targets` (files or directories); if none are given, then it recursively formats all Python files under the current working directory.
 
 ## Getting set up
 

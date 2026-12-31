@@ -25,6 +25,7 @@ build-backend = "hatchling.build"
 packages = ["tools/cli"]
 
 [tool.hatch.build.targets.wheel.force-include]
+"tools/cli/.isort.cfg" = "cli/.isort.cfg"
 "tools/cli/.style.yapf" = "cli/.style.yapf"
 
 [tool.hatch.metadata]
