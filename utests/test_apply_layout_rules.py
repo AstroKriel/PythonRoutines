@@ -92,33 +92,36 @@ class TestLayoutRules_BlankLinesInFunctions(unittest.TestCase):
         self.assertEqual(apply_layout_rules.remove_blank_lines_in_functions(source), source)
 
 
-class TestLayoutRules_SingleArgumentCalls(unittest.TestCase):
+class TestLayoutRules_TrailingCommasOfCalls(unittest.TestCase):
 
-    def test_trailing_comma_is_removed(
+    def test_calls_with_fewer_than_two_keyword_arguments_lose_trailing_comma(
         self,
     ):
-        self.assertEqual(
-            apply_layout_rules.remove_trailing_commas_from_single_argument_calls("compute(a,)\n"),
-            "compute(a)\n",
-        )
+        cases = {
+            "compute(a,)\n": "compute(a)\n",
+            "compute(a, b,)\n": "compute(a, b)\n",
+            "compute(a, b, c=2,)\n": "compute(a, b, c=2)\n",
+            "compute(*values, **options,)\n": "compute(*values, **options)\n",
+        }
+        for source, expected in cases.items():
+            with self.subTest(source=source):
+                self.assertEqual(apply_layout_rules.remove_trailing_commas_from_calls(source), expected)
 
-    def test_trailing_comma_with_comment_stays(
+    def test_other_trailing_commas_stay(
         self,
     ):
-        source = "compute(\n    a,  # the reason\n)\n"
-        self.assertEqual(
-            apply_layout_rules.remove_trailing_commas_from_single_argument_calls(source),
-            source,
-        )
-
-    def test_calls_with_two_arguments_and_tuples_stay(
-        self,
-    ):
-        source = "compute(a, b,)\npair = (a,)\n"
-        self.assertEqual(
-            apply_layout_rules.remove_trailing_commas_from_single_argument_calls(source),
-            source,
-        )
+        cases = {
+            "two keyword arguments": "compute(b=1, c=2,)\n",
+            "comment after the comma": "compute(\n    a,  # the reason\n)\n",
+            "type-check comment": "compute(a, b,)  # pyright: ignore[reportCallIssue]\n",
+            "tuple": "pair = (a,)\n",
+            "list": "values = [1, 2,]\n",
+            "dictionary": "values = {1: 2,}\n",
+            "signature": "def compute(a,): ...\n",
+        }
+        for case_name, source in cases.items():
+            with self.subTest(case_name=case_name):
+                self.assertEqual(apply_layout_rules.remove_trailing_commas_from_calls(source), source)
 
 
 class TestLayoutRules_Signatures(unittest.TestCase):

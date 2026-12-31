@@ -37,10 +37,7 @@ def ensure_uv_is_available() -> None:
     ## checking for uv is fine, since uvx is a subcommand of it
     if shutil.which("uv") is None:
         manage_log.exit_with_error("`uv` not found in PATH. Install uv first.")
-    manage_log.log_outcome(
-        "Found `uv`",
-        status=manage_log.OutcomeStatus.SUCCESS,
-    )
+    manage_log.log_outcome("Found `uv`", status=manage_log.OutcomeStatus.SUCCESS)
 
 
 ##
@@ -65,10 +62,7 @@ def _run_formatter(
         ],
         timeout_seconds=300,
     )
-    manage_log.log_outcome(
-        f"Completed running `{formatter_name}`",
-        status=manage_log.OutcomeStatus.SUCCESS,
-    )
+    manage_log.log_outcome(f"Completed running `{formatter_name}`", status=manage_log.OutcomeStatus.SUCCESS)
 
 
 def sort_and_split_imports(
