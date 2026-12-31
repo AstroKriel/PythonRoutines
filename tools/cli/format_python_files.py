@@ -130,6 +130,62 @@ def _comma_carries_comment(
     return whitespace_after.first_line.comment is not None
 
 
+class _RemoveBlankLinesInFunctions(libcst.CSTTransformer):
+    """Keep only the blank lines around a nested function or class, and those inside a nested class body."""
+
+    def __init__(
+        self,
+    ) -> None:
+        super().__init__()
+        self._is_inside_function: list[bool] = [False]
+        self._lines_to_keep: set[libcst.EmptyLine] = set()
+
+    def visit_FunctionDef_body(
+        self,
+        node: libcst.FunctionDef,
+    ) -> None:
+        self._is_inside_function.append(True)
+
+    def leave_FunctionDef_body(
+        self,
+        node: libcst.FunctionDef,
+    ) -> None:
+        self._is_inside_function.pop()
+
+    def visit_ClassDef_body(
+        self,
+        node: libcst.ClassDef,
+    ) -> None:
+        self._is_inside_function.append(False)
+
+    def leave_ClassDef_body(
+        self,
+        node: libcst.ClassDef,
+    ) -> None:
+        self._is_inside_function.pop()
+
+    def visit_IndentedBlock(
+        self,
+        node: libcst.IndentedBlock,
+    ) -> None:
+        previous_is_definition = False
+        for statement in node.body:
+            is_definition = isinstance(statement, (libcst.FunctionDef, libcst.ClassDef))
+            if is_definition or previous_is_definition:
+                self._lines_to_keep.update(statement.leading_lines)
+            previous_is_definition = is_definition
+
+    def leave_EmptyLine(
+        self,
+        original_node: libcst.EmptyLine,
+        updated_node: libcst.EmptyLine,
+    ) -> libcst.EmptyLine | libcst.RemovalSentinel:
+        is_blank = original_node.comment is None
+        if self._is_inside_function[-1] and is_blank and original_node not in self._lines_to_keep:
+            return libcst.RemoveFromParent()
+        return updated_node
+
+
 class _AddTrailingCommas(_LayoutTransformer):
 
     def leave_FunctionDef(
@@ -252,6 +308,24 @@ def apply_import_style(
     )
     manage_log.log_outcome(
         "Completed import sorting",
+        status=manage_log.OutcomeStatus.SUCCESS,
+    )
+
+
+def apply_blank_line_removal(
+    py_paths: list[Path],
+) -> None:
+    if not py_paths:
+        manage_log.log_note("No Python files to remove blank lines from")
+        return
+    manage_log.log_task(f"Removing blank lines inside functions ({len(py_paths)} files)")
+    for file_path in py_paths:
+        source = file_path.read_text(encoding="utf-8")
+        new_source = libcst.parse_module(source).visit(_RemoveBlankLinesInFunctions()).code
+        if new_source != source:
+            _ = file_path.write_text(new_source, encoding="utf-8")
+    manage_log.log_outcome(
+        "Completed blank-line removal",
         status=manage_log.OutcomeStatus.SUCCESS,
     )
 
@@ -415,6 +489,8 @@ def format_project(
         return 0
     ## must come first: imports that it splits are then laid out by YAPF.
     apply_import_style(py_paths)
+    ## must precede YAPF, which puts one blank line around each nested definition.
+    apply_blank_line_removal(py_paths)
     ## must precede YAPF: without their trailing comma, single-arg calls that fit on one line are joined again.
     apply_single_arg_trailing_comma_removal(py_paths)
     ## breaks the lines that are too long, so that the comma steps below see which calls are split.
