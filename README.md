@@ -40,9 +40,12 @@ sindri/  # project root
 ├── submodules/
 │   ├── aegir/  # exact 1D ideal-MHD Riemann solver (reference solutions)
 │   ├── bifrost/  # HDF5 data manager
+│   ├── heimdall/  # types and validation
+│   ├── hlidskjalf/  # rendering 3D scenes, and moving around in them
 │   ├── huginn/  # terminal output and command running for command line tools
-│   ├── jormi/  # MHD turbulence statistics, fitting, figures, and type-safe I/O
+│   ├── jormi/  # MHD turbulence statistics, fitting, and field analysis
 │   ├── loki/  # correlation statistics of scalar and vector fields
+│   ├── saga/  # figures for any project that uses matplotlib
 │   ├── sleipnir/  # energy transfer between scales
 │   ├── vegtamr/  # line integral convolutions
 │   ├── ww-arepo-sims/  # AREPO simulation interface

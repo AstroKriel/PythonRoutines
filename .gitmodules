@@ -42,3 +42,15 @@
 	path = submodules/sleipnir
 	url = git@github.com:AstroKriel/EnergyTransfer.git
 	branch = main
+[submodule "submodules/hlidskjalf"]
+	path = submodules/hlidskjalf
+	url = git@github.com:AstroKriel/SceneRenderer.git
+	branch = main
+[submodule "submodules/saga"]
+	path = submodules/saga
+	url = git@github.com:AstroKriel/FigureManager.git
+	branch = main
+[submodule "submodules/heimdall"]
+	path = submodules/heimdall
+	url = git@github.com:AstroKriel/TypeValidator.git
+	branch = main
