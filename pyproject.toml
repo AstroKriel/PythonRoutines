@@ -12,7 +12,7 @@ dependencies = [
 
 [tool.uv.sources]
 huginn = { git = "https://github.com/AstroKriel/TerminalInterface.git", rev = "f0fdfbd84efe207372daf4c6d32b98b4e7a3e9b1" }
-jormi = { git = "https://github.com/AstroKriel/PythonHelpers.git", rev = "a8814e0220a8e9b32c2cc431a160666a9a87e53c" }
+jormi = { git = "https://github.com/AstroKriel/PythonToolkit.git", rev = "a8814e0220a8e9b32c2cc431a160666a9a87e53c" }
 
 [project.scripts]
 format-python-files = "cli.format_python_files:main"
