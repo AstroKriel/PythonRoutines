@@ -1,56 +1,56 @@
 [submodule "submodules/jormi"]
 	path = submodules/jormi
-	url = git@github.com:AstroKriel/PythonHelpers.git
+	url = ../PythonHelpers.git
 	branch = main
 [submodule "submodules/bifrost"]
 	path = submodules/bifrost
-	url = git@github.com:AstroKriel/HDF5DataManager.git
+	url = ../HDF5DataManager.git
 	branch = main
 [submodule "submodules/vegtamr"]
 	path = submodules/vegtamr
-	url = git@github.com:AstroKriel/LineIntegralConvolutions.git
+	url = ../LineIntegralConvolutions.git
 	branch = main
 [submodule "submodules/ww-flash-sims"]
 	path = submodules/ww-flash-sims
-	url = git@github.com:AstroKriel/WWFlashSims.git
+	url = ../WWFlashSims.git
 	branch = main
 [submodule "submodules/ww-arepo-sims"]
 	path = submodules/ww-arepo-sims
-	url = git@github.com:AstroKriel/WWArepoSims.git
+	url = ../WWArepoSims.git
 	branch = main
 [submodule "submodules/ww-quokka-sims"]
 	path = submodules/ww-quokka-sims
-	url = git@github.com:AstroKriel/WWQuokkaSims.git
+	url = ../WWQuokkaSims.git
 	branch = main
 [submodule "submodules/ww-pencil-sims"]
 	path = submodules/ww-pencil-sims
-	url = git@github.com:AstroKriel/WWPencilSims.git
+	url = ../WWPencilSims.git
 	branch = main
 [submodule "submodules/aegir"]
 	path = submodules/aegir
-	url = git@github.com:AstroKriel/MHDRiemannSolver.git
+	url = ../MHDRiemannSolver.git
 	branch = main
 [submodule "submodules/huginn"]
 	path = submodules/huginn
-	url = git@github.com:AstroKriel/TerminalInterface.git
+	url = ../TerminalInterface.git
 	branch = main
 [submodule "submodules/loki"]
 	path = submodules/loki
-	url = git@github.com:AstroKriel/CorrelationEstimator-python.git
+	url = ../CorrelationEstimator-python.git
 	branch = main
 [submodule "submodules/sleipnir"]
 	path = submodules/sleipnir
-	url = git@github.com:AstroKriel/EnergyTransfer.git
+	url = ../EnergyTransfer.git
 	branch = main
 [submodule "submodules/hlidskjalf"]
 	path = submodules/hlidskjalf
-	url = git@github.com:AstroKriel/SceneRenderer.git
+	url = ../SceneRenderer.git
 	branch = main
 [submodule "submodules/saga"]
 	path = submodules/saga
-	url = git@github.com:AstroKriel/FigureManager.git
+	url = ../FigureManager.git
 	branch = main
 [submodule "submodules/heimdall"]
 	path = submodules/heimdall
-	url = git@github.com:AstroKriel/TypeValidator.git
+	url = ../TypeValidator.git
 	branch = main
