@@ -1,6 +1,6 @@
 [submodule "submodules/jormi"]
 	path = submodules/jormi
-	url = ../PythonHelpers.git
+	url = ../PythonToolkit.git
 	branch = main
 [submodule "submodules/bifrost"]
 	path = submodules/bifrost
